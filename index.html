@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude — Anthropic의 AI 어시스턴트</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --card: #1a1a25;
+      --border: rgba(255,255,255,0.07);
+      --accent: #c9a96e;
+      --accent2: #7c6fcd;
+      --text: #e8e8f0;
+      --muted: #7a7a9a;
+      --radius: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(10,10,15,0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo {
+      font-size: 1.3rem; font-weight: 700; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { display: flex; gap: 32px; list-style: none; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 120px 24px 80px;
+      position: relative; overflow: hidden;
+    }
+    .hero-glow {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -55%);
+      width: 700px; height: 700px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(124,111,205,0.18) 0%, rgba(201,169,110,0.08) 50%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px; border-radius: 999px;
+      border: 1px solid rgba(201,169,110,0.3);
+      background: rgba(201,169,110,0.07);
+      font-size: 0.8rem; color: var(--accent); margin-bottom: 28px;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .hero-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+    h1 {
+      font-size: clamp(3rem, 8vw, 6rem);
+      font-weight: 800; letter-spacing: -2px; line-height: 1.05;
+      margin-bottom: 24px;
+    }
+    h1 .grad {
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 40%, var(--accent2) 80%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub {
+      font-size: clamp(1rem, 2.5vw, 1.25rem);
+      color: var(--muted); max-width: 560px; margin: 0 auto 44px;
+    }
+    .hero-cta {
+      display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+    }
+    .btn {
+      padding: 14px 32px; border-radius: 999px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; text-decoration: none;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #b8894e);
+      color: #1a0e00;
+      box-shadow: 0 0 30px rgba(201,169,110,0.35);
+    }
+    .btn-primary:hover { box-shadow: 0 0 45px rgba(201,169,110,0.5); }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.04); color: var(--text);
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.08); }
+
+    /* ── STATS ── */
+    .stats {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 1px;
+      background: var(--border); border: 1px solid var(--border); border-radius: var(--radius);
+      max-width: 720px; margin: 80px auto; overflow: hidden;
+    }
+    .stat {
+      flex: 1; min-width: 160px;
+      padding: 32px 24px; text-align: center;
+      background: var(--surface);
+    }
+    .stat-num {
+      font-size: 2.2rem; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    /* ── SECTION ── */
+    section { padding: 96px 24px; max-width: 1100px; margin: 0 auto; }
+    .section-tag {
+      font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--accent); margin-bottom: 12px;
+    }
+    h2 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800; letter-spacing: -1px; margin-bottom: 16px;
+    }
+    .section-sub { color: var(--muted); max-width: 520px; font-size: 1.05rem; }
+
+    /* ── FEATURES GRID ── */
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-top: 56px; }
+    .feature-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px;
+      transition: border-color 0.3s, transform 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(124,111,205,0.06), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .feature-card:hover { border-color: rgba(124,111,205,0.35); transform: translateY(-4px); }
+    .feature-card:hover::before { opacity: 1; }
+    .feature-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 20px;
+      background: rgba(124,111,205,0.12); border: 1px solid rgba(124,111,205,0.2);
+    }
+    .feature-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 10px; }
+    .feature-card p { color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+
+    /* ── ABOUT SPLIT ── */
+    .about-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center;
+      margin-top: 56px;
+    }
+    @media (max-width: 768px) {
+      .about-grid { grid-template-columns: 1fr; }
+      nav { padding: 16px 20px; }
+      .nav-links { display: none; }
+    }
+    .about-visual {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 32px; font-family: monospace; font-size: 0.85rem;
+      line-height: 1.8; color: var(--muted); position: relative; overflow: hidden;
+    }
+    .about-visual::after {
+      content: ''; position: absolute; top: -40%; right: -30%;
+      width: 300px; height: 300px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,169,110,0.1), transparent 70%);
+    }
+    .kw { color: var(--accent2); }
+    .str { color: #7ec8a0; }
+    .fn { color: var(--accent); }
+    .about-points { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+    .about-points li {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 18px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .about-points li .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); margin-top: 7px; flex-shrink: 0;
+    }
+    .about-points li .dot.purple { background: var(--accent2); }
+    .about-points li div { font-size: 0.92rem; }
+    .about-points li div strong { display: block; margin-bottom: 2px; }
+    .about-points li div span { color: var(--muted); }
+
+    /* ── USE CASES ── */
+    .usecases { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 48px; }
+    .usecase {
+      padding: 24px; border-radius: var(--radius);
+      border: 1px solid var(--border); background: var(--card);
+      text-align: center; transition: border-color 0.3s;
+    }
+    .usecase:hover { border-color: rgba(201,169,110,0.35); }
+    .usecase-icon { font-size: 2rem; margin-bottom: 12px; }
+    .usecase h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; }
+    .usecase p { font-size: 0.82rem; color: var(--muted); }
+
+    /* ── CTA BANNER ── */
+    .cta-banner {
+      margin: 0 24px 96px; border-radius: 24px;
+      background: linear-gradient(135deg, rgba(124,111,205,0.15), rgba(201,169,110,0.1));
+      border: 1px solid rgba(124,111,205,0.25);
+      padding: 72px 40px; text-align: center;
+    }
+    .cta-banner h2 { margin-bottom: 16px; }
+    .cta-banner p { color: var(--muted); margin-bottom: 36px; font-size: 1.05rem; }
+
+    /* ── FOOTER ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 48px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;
+      color: var(--muted); font-size: 0.85rem;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Claude</div>
+  <ul class="nav-links">
+    <li><a href="#features">기능</a></li>
+    <li><a href="#about">소개</a></li>
+    <li><a href="#usecases">활용</a></li>
+    <li><a href="https://claude.ai" target="_blank">사용해보기</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-badge"><span></span> Anthropic — AI Safety Company</div>
+  <h1><span class="grad">Claude</span><br/>당신 곁의 AI</h1>
+  <p class="hero-sub">
+    Anthropic이 만든 안전하고 신뢰할 수 있는 AI 어시스턴트.<br/>
+    복잡한 질문부터 창의적인 작업까지, 함께라면 더 멀리 갈 수 있습니다.
+  </p>
+  <div class="hero-cta">
+    <a href="https://claude.ai" target="_blank" class="btn btn-primary">지금 대화 시작하기</a>
+    <a href="#about" class="btn btn-secondary">더 알아보기</a>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="stats reveal">
+  <div class="stat"><div class="stat-num">200K+</div><div class="stat-label">컨텍스트 토큰</div></div>
+  <div class="stat"><div class="stat-num">100+</div><div class="stat-label">지원 언어</div></div>
+  <div class="stat"><div class="stat-num">2025</div><div class="stat-label">Claude 4 출시</div></div>
+  <div class="stat"><div class="stat-num">A+</div><div class="stat-label">안전성 등급</div></div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <p class="section-tag reveal">핵심 기능</p>
+  <h2 class="reveal">Claude가 할 수 있는 것들</h2>
+  <p class="section-sub reveal">단순한 대화를 넘어, 실질적인 문제 해결 파트너가 되어드립니다.</p>
+  <div class="features">
+    <div class="feature-card reveal">
+      <div class="feature-icon">🧠</div>
+      <h3>깊은 추론</h3>
+      <p>복잡한 논리 문제, 수학, 코딩 과제를 단계별로 차근차근 풀어냅니다. 단순 암기가 아닌 진짜 이해를 바탕으로 답합니다.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">✍️</div>
+      <h3>글쓰기 & 편집</h3>
+      <p>보고서, 이메일, 소설, 마케팅 카피까지. 원하는 톤과 스타일에 맞춰 초안을 쓰거나 기존 글을 다듬어 드립니다.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">💻</div>
+      <h3>코드 작성 & 디버깅</h3>
+      <p>Python, JavaScript, Rust 등 다양한 언어로 코드를 작성하고, 버그를 찾아 설명하며, 리팩터링을 제안합니다.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">📊</div>
+      <h3>데이터 분석</h3>
+      <p>복잡한 데이터를 명확하게 해석하고 인사이트를 도출합니다. 차트 해석부터 전략 제안까지 지원합니다.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🌐</div>
+      <h3>다국어 지원</h3>
+      <p>한국어를 포함한 100개 이상의 언어로 자연스럽게 소통합니다. 번역과 현지화도 문제없습니다.</p>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon">🔒</div>
+      <h3>안전성 최우선</h3>
+      <p>Anthropic의 Constitutional AI 기술로 설계된 Claude는 유해하거나 편향된 응답을 최소화하도록 훈련되었습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <p class="section-tag reveal">Claude에 대하여</p>
+  <h2 class="reveal">신뢰할 수 있는 AI란<br/>무엇일까요?</h2>
+  <div class="about-grid">
+    <div class="about-visual reveal">
+<span class="kw">const</span> <span class="fn">claude</span> = {<br/>
+&nbsp;&nbsp;<span class="str">"maker"</span>: <span class="str">"Anthropic"</span>,<br/>
+&nbsp;&nbsp;<span class="str">"mission"</span>: <span class="str">"AI Safety"</span>,<br/>
+&nbsp;&nbsp;<span class="str">"values"</span>: [<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"honest"</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"harmless"</span>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"helpful"</span><br/>
+&nbsp;&nbsp;],<br/>
+&nbsp;&nbsp;<span class="str">"context"</span>: <span class="fn">200_000</span> <span class="kw">// tokens</span><br/>
+}
+    </div>
+    <ul class="about-points">
+      <li class="reveal">
+        <div class="dot"></div>
+        <div>
+          <strong>Anthropic이 만든 AI</strong>
+          <span>AI 안전 연구를 선도하는 Anthropic이 개발했습니다. 안전하고 해석 가능한 AI 시스템을 만드는 것이 핵심 목표입니다.</span>
+        </div>
+      </li>
+      <li class="reveal">
+        <div class="dot purple"></div>
+        <div>
+          <strong>Constitutional AI 훈련</strong>
+          <span>AI 스스로 헌법적 원칙을 따르도록 설계된 훈련 방식으로, 편향을 줄이고 신뢰도를 높입니다.</span>
+        </div>
+      </li>
+      <li class="reveal">
+        <div class="dot"></div>
+        <div>
+          <strong>긴 문서도 한 번에</strong>
+          <span>최대 20만 토큰의 컨텍스트 창으로 긴 문서, 코드베이스, 연구 논문을 통째로 이해합니다.</span>
+        </div>
+      </li>
+      <li class="reveal">
+        <div class="dot purple"></div>
+        <div>
+          <strong>솔직하고 겸손한 응답</strong>
+          <span>모르는 것은 모른다고 말하고, 불확실한 내용에는 명확히 표시합니다. 과잉 확신을 경계합니다.</span>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section id="usecases">
+  <p class="section-tag reveal">활용 분야</p>
+  <h2 class="reveal">어디서나, 무엇이든</h2>
+  <p class="section-sub reveal">개인 생산성부터 기업 솔루션까지, Claude는 다양한 맥락에서 활약합니다.</p>
+  <div class="usecases">
+    <div class="usecase reveal">
+      <div class="usecase-icon">👩‍💻</div>
+      <h4>개발자</h4>
+      <p>코드 작성, 리뷰, 문서화를 빠르게</p>
+    </div>
+    <div class="usecase reveal">
+      <div class="usecase-icon">📝</div>
+      <h4>콘텐츠 크리에이터</h4>
+      <p>블로그, SNS, 스크립트 초안 작성</p>
+    </div>
+    <div class="usecase reveal">
+      <div class="usecase-icon">🏢</div>
+      <h4>기업 & 팀</h4>
+      <p>보고서, 분석, 내부 커뮤니케이션</p>
+    </div>
+    <div class="usecase reveal">
+      <div class="usecase-icon">🎓</div>
+      <h4>학생 & 연구자</h4>
+      <p>논문 이해, 요약, 질의응답</p>
+    </div>
+    <div class="usecase reveal">
+      <div class="usecase-icon">🛠️</div>
+      <h4>빌더 & 스타트업</h4>
+      <p>API로 제품에 AI 기능 내재화</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<div class="cta-banner reveal">
+  <h2>Claude와 함께 시작하세요</h2>
+  <p>브라우저만 있으면 됩니다. 설치도, 회원가입도 간단하게.</p>
+  <a href="https://claude.ai" target="_blank" class="btn btn-primary">claude.ai 바로가기</a>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div>© 2025 Anthropic, PBC. 이 페이지는 소개 목적으로 제작되었습니다.</div>
+  <div style="display:flex;gap:24px;">
+    <a href="https://anthropic.com" target="_blank">Anthropic</a>
+    <a href="https://claude.ai" target="_blank">Claude.ai</a>
+  </div>
+</footer>
+
+<script>
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
